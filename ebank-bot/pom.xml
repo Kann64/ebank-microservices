@@ -30,6 +30,7 @@
         <java.version>21</java.version>
         <spring-ai.version>2.0.1</spring-ai.version>
         <spring-cloud.version>2025.1.4</spring-cloud.version>
+        <slack.version>1.54.0</slack.version>
     </properties>
     <dependencies>
         <dependency>
@@ -75,6 +76,24 @@
         <dependency>
             <groupId>org.springframework.ai</groupId>
             <artifactId>spring-ai-starter-mcp-client</artifactId>
+        </dependency>
+
+        <!-- Slack: Bolt over Socket Mode (jakarta variant, for Boot 4) -->
+        <dependency>
+            <groupId>com.slack.api</groupId>
+            <artifactId>bolt-jakarta-socket-mode</artifactId>
+            <version>${slack.version}</version>
+        </dependency>
+        <!-- Slack marks these two 'provided', so they are not pulled in transitively -->
+        <dependency>
+            <groupId>jakarta.websocket</groupId>
+            <artifactId>jakarta.websocket-client-api</artifactId>
+            <version>2.2.0</version>
+        </dependency>
+        <dependency>
+            <groupId>org.glassfish.tyrus.bundles</groupId>
+            <artifactId>tyrus-standalone-client</artifactId>
+            <version>2.2.0</version>
         </dependency>
     </dependencies>
     <dependencyManagement>
