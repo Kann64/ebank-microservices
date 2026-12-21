@@ -28,6 +28,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers("/actuator/health", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html")
                         .permitAll()
+                        // The Telegram tools trust the Telegram id they receive: only the bot may call them
+                        .requestMatchers("/mcp/**").hasRole("SERVICE")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(server -> server
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(authenticationConverter)))

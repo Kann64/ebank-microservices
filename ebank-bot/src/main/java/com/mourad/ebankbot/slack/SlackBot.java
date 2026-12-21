@@ -8,27 +8,33 @@ import com.slack.api.model.event.AppMentionEvent;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.stereotype.Component;
 
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 @Component
+@ConditionalOnExpression("!'${slack.app-token:}'.isBlank() && !'${slack.bot-token:}'.isBlank()")
 public class SlackBot {
 
     private final EbankAIAgent ebankAIAgent;
     private final String appToken;
     private final String botToken;
+    private final Set<String> allowedUserIds;
 
     private SocketModeApp socketModeApp;
     private ExecutorService workers;
 
     public SlackBot(EbankAIAgent ebankAIAgent,
                     @Value("${slack.app-token}") String appToken,
-                    @Value("${slack.bot-token}") String botToken) {
+                    @Value("${slack.bot-token}") String botToken,
+                    @Value("${slack.allowed-user-ids:}") Set<String> allowedUserIds) {
         this.ebankAIAgent = ebankAIAgent;
         this.appToken = appToken;
         this.botToken = botToken;
+        this.allowedUserIds = allowedUserIds;
     }
 
     @PostConstruct
@@ -48,7 +54,9 @@ public class SlackBot {
             // delivery failed and redelivers the event up to 3 times.
             workers.submit(() -> {
                 try {
-                    String answer = query.isEmpty()
+                    String answer = !allowedUserIds.contains(event.getUser())
+                            ? "You are not allowed to use this assistant. Your Slack id is " + event.getUser() + "."
+                            : query.isEmpty()
                             ? "Ask me something about customers, accounts or transactions."
                             : ebankAIAgent.chat(query, event.getUser());
                     ctx.say(answer);

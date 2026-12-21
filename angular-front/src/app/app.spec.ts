@@ -43,6 +43,7 @@ describe('App', () => {
     const text = await render('imane', 'CLIENT');
     expect(text).toContain('Log out');
     expect(text).toContain('My requests');
+    expect(text).toContain('Telegram');
     expect(text).not.toContain('Credit requests');
     expect(text).not.toContain('Dashboard');
     expect(text).not.toContain('Accounts');

@@ -1,0 +1,47 @@
+<div class="container py-4" style="max-width: 540px">
+  <h1 class="h3 mb-4">Telegram</h1>
+
+  @if (error()) {
+    <div class="alert alert-danger" role="alert">{{error()}}</div>
+  }
+
+  @if (state(); as s) {
+    @if (s.linkedAt) {
+      <p role="status">
+        <i class="bi bi-check-circle text-success" aria-hidden="true"></i>
+        Your Telegram account has been linked since {{s.linkedAt | date:'d MMM y, HH:mm'}}.
+      </p>
+      <p class="text-secondary">You can request a credit by writing to the bot. Your requests also appear in this space.</p>
+      <button (click)="unlink()" [disabled]="busy()" class="btn btn-outline-danger">Unlink Telegram</button>
+
+    } @else if (code(); as c) {
+      @if (expired()) {
+        <p>This code has expired.</p>
+        <button (click)="createCode()" [disabled]="busy()" class="btn btn-primary">Create a new code</button>
+      } @else {
+        @if (botUsername()) {
+          <p>Open the bot, then press Start in Telegram.</p>
+          <p><a [href]="openUrl()" target="_blank" rel="noopener" class="btn btn-primary">Open in Telegram</a></p>
+          <p class="mb-1">Or send this message to {{'@' + botUsername()}} yourself:</p>
+        } @else {
+          <p class="mb-1">Send this message to the E-Bank bot in Telegram:</p>
+        }
+        <p><code class="user-select-all">/start {{c.code}}</code></p>
+        <p class="text-secondary">
+          Valid until {{c.expiresAt | date:'HH:mm'}}, once. Don't share it: whoever sends it can make requests in your name.
+        </p>
+        <p class="text-secondary" role="status">
+          <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Waiting for Telegram…
+        </p>
+      }
+
+    } @else {
+      <p>Link your Telegram account to request a credit by chatting with the E-Bank bot.</p>
+      <button (click)="createCode()" [disabled]="busy()" class="btn btn-primary">Link my Telegram account</button>
+    }
+  } @else if (!error()) {
+    <div class="spinner-border text-primary" role="status">
+      <span class="visually-hidden">Loading...</span>
+    </div>
+  }
+</div>

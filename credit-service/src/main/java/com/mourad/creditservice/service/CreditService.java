@@ -26,7 +26,7 @@ import java.util.UUID;
 
 /**
  * Validation sits here rather than on the controller so that every channel
- * (Angular today, the Telegram MCP tool next) goes through the same rules.
+ * (Angular and the Telegram MCP tool) goes through the same rules.
  */
 @Service
 @Validated
@@ -44,8 +44,27 @@ public class CreditService {
     @Transactional
     public CreditRequestView submit(String customerId, String customerName, Channel channel,
                                     @Valid CreditApplication application) {
+        return create(null, customerId, customerName, channel, application);
+    }
+
+    /** Same as submit, but calling it again with the same confirmation returns the first request. */
+    @Transactional
+    public CreditRequestView submitOnce(String confirmationId, String customerId, String customerName,
+                                        Channel channel, @Valid CreditApplication application) {
+        return repository.findByConfirmationIdAndCustomerId(confirmationId, customerId)
+                .map(CreditRequestView::of)
+                .orElseGet(() -> create(confirmationId, customerId, customerName, channel, application));
+    }
+
+    /** Only applies the validation rules: throws a ConstraintViolationException or does nothing. */
+    public void check(@Valid CreditApplication application) {
+    }
+
+    private CreditRequestView create(String confirmationId, String customerId, String customerName,
+                                     Channel channel, CreditApplication application) {
         return CreditRequestView.of(repository.save(CreditRequest.builder()
                 .reference(newReference())
+                .confirmationId(confirmationId)
                 .customerId(customerId)
                 .customerName(customerName)
                 .channel(channel)

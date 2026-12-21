@@ -6,6 +6,9 @@ import com.zgamelogic.discord.annotations.DiscordMapping;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+
+import java.util.Set;
 
 @DiscordController
 public class DiscordBot {
@@ -13,9 +16,12 @@ public class DiscordBot {
     private static final Logger log = LoggerFactory.getLogger(DiscordBot.class);
 
     private final EbankAIAgent ebankAIAgent;
+    private final Set<String> allowedUserIds;
 
-    public DiscordBot(EbankAIAgent ebankAIAgent) {
+    public DiscordBot(EbankAIAgent ebankAIAgent,
+                      @Value("${discord.allowed-user-ids:}") Set<String> allowedUserIds) {
         this.ebankAIAgent = ebankAIAgent;
+        this.allowedUserIds = allowedUserIds;
     }
 
     @DiscordMapping
@@ -34,6 +40,12 @@ public class DiscordBot {
             log.warn("Message content was empty. MESSAGE_CONTENT is requested in "
                     + "application.properties, so check the Message Content Intent "
                     + "toggle in the Discord Developer Portal.");
+            return;
+        }
+
+        if (!allowedUserIds.contains(event.getAuthor().getId())) {
+            event.getChannel().sendMessage("You are not allowed to use this assistant. Your Discord id is "
+                    + event.getAuthor().getId() + ".").queue();
             return;
         }
 

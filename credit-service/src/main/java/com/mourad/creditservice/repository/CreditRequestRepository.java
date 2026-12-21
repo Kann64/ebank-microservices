@@ -11,6 +11,8 @@ import java.util.Optional;
 public interface CreditRequestRepository extends JpaRepository<CreditRequest, Long> {
     Optional<CreditRequest> findByReference(String reference);
 
+    Optional<CreditRequest> findByConfirmationIdAndCustomerId(String confirmationId, String customerId);
+
     List<CreditRequest> findByCustomerIdOrderByCreatedAtDesc(String customerId);
 
     List<CreditRequest> findAllByOrderByCreatedAtDesc();

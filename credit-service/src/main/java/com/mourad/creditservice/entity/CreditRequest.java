@@ -31,6 +31,10 @@ public class CreditRequest {
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
 
+    /** Set for Telegram: identifies one confirmation, so that a repeated call is recognised. */
+    @Column(unique = true, updatable = false)
+    private String confirmationId;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private CreditStatus status;

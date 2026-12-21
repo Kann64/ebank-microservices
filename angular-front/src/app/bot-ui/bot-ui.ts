@@ -24,13 +24,12 @@ export class BotUi {
   public loadService = inject(LoadingService);
 
   protected askAgent() {
-    this.response$=this.http.get("http://localhost:9999/EBANK-BOT/chat?query=" + this.query + "&conversationId=" + this.conversationId , {responseType: 'text'});
+    this.response$=this.http.get("http://localhost:9999/EBANK-BOT/chat" , {params : {query : this.query , conversationId : this.conversationId} , responseType: 'text'});
 
   }
 
   protected askAgentStream() {
-    this.response$=this.http.get("http://localhost:9999/EBANK-BOT/chatStream?query=" + this.query
-      + "&conversationId=" + this.conversationId , {responseType: 'text' , observe : 'events' , reportProgress: true})
+    this.response$=this.http.get("http://localhost:9999/EBANK-BOT/chatStream" , {params : {query : this.query , conversationId : this.conversationId} , responseType: 'text' , observe : 'events' , reportProgress: true})
       .pipe(
         map(event => {
           switch(event.type){

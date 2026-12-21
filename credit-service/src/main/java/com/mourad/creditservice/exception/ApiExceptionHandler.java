@@ -24,6 +24,11 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
     }
 
+    @ExceptionHandler(TelegramLinkException.class)
+    ProblemDetail telegramLink(TelegramLinkException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+    }
+
     @ExceptionHandler(OptimisticLockingFailureException.class)
     ProblemDetail decidedMeanwhile(OptimisticLockingFailureException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
@@ -32,10 +37,14 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(ConstraintViolationException.class)
     ProblemDetail invalid(ConstraintViolationException e) {
-        String detail = e.getConstraintViolations().stream()
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, describe(e));
+    }
+
+    /** The rules that were broken, without the Java paths of the default message. */
+    public static String describe(ConstraintViolationException e) {
+        return e.getConstraintViolations().stream()
                 .map(violation -> violation.getMessage())
                 .sorted()
                 .collect(Collectors.joining("; "));
-        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, detail);
     }
 }
