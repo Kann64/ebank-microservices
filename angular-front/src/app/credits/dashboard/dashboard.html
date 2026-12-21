@@ -1,0 +1,57 @@
+<div class="container py-4">
+  <h1 class="h3 mb-4">Credit dashboard</h1>
+
+  <div class="d-flex flex-wrap align-items-end gap-3 mb-4">
+    <div>
+      <label for="from" class="form-label">Submitted from</label>
+      <input id="from" type="date" class="form-control" [ngModel]="from()" (ngModelChange)="setPeriod($event, to())">
+    </div>
+    <div>
+      <label for="to" class="form-label">to (included)</label>
+      <input id="to" type="date" class="form-control" [ngModel]="to()" (ngModelChange)="setPeriod(from(), $event)">
+    </div>
+    @if (from() || to()) {
+      <button (click)="setPeriod('', '')" class="btn btn-outline-secondary">Show all dates</button>
+    }
+  </div>
+
+  @if (error()) {
+    <div class="alert alert-danger" role="alert">{{error()}}</div>
+  } @else if (stats(); as s) {
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3">
+      <div class="col">
+        <div class="card h-100"><div class="card-body">
+          <div class="text-secondary"><i class="bi bi-hourglass-split text-warning" aria-hidden="true"></i> Pending</div>
+          <div class="fs-2 fw-semibold">{{s.pending}}</div>
+        </div></div>
+      </div>
+      <div class="col">
+        <div class="card h-100"><div class="card-body">
+          <div class="text-secondary"><i class="bi bi-check-circle text-success" aria-hidden="true"></i> Accepted</div>
+          <div class="fs-2 fw-semibold">{{s.accepted}}</div>
+        </div></div>
+      </div>
+      <div class="col">
+        <div class="card h-100"><div class="card-body">
+          <div class="text-secondary"><i class="bi bi-x-circle text-danger" aria-hidden="true"></i> Refused</div>
+          <div class="fs-2 fw-semibold">{{s.refused}}</div>
+        </div></div>
+      </div>
+      <div class="col">
+        <div class="card h-100"><div class="card-body">
+          <div class="text-secondary"><i class="bi bi-stopwatch" aria-hidden="true"></i> Average time to decision</div>
+          @if (s.averageDecisionSeconds !== null) {
+            <div class="fs-2 fw-semibold">{{s.averageDecisionSeconds | duration}}</div>
+          } @else {
+            <div class="fs-2 fw-semibold">–</div>
+            <div class="small text-secondary">No decision in this period</div>
+          }
+        </div></div>
+      </div>
+    </div>
+  } @else {
+    <div class="spinner-border text-primary" role="status">
+      <span class="visually-hidden">Loading...</span>
+    </div>
+  }
+</div>

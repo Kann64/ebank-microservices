@@ -1,0 +1,51 @@
+<div class="container py-4">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0">My credit requests</h1>
+    <a routerLink="/my-credits/new" class="btn btn-primary">New request</a>
+  </div>
+
+  @if (error()) {
+    <div class="alert alert-danger" role="alert">{{error()}}</div>
+  } @else if (requests(); as list) {
+    @if (list.length) {
+      <div class="table-responsive">
+        <table class="table align-middle">
+          <thead>
+          <tr>
+            <th>Reference</th> <th class="text-end">Amount</th> <th class="text-end">Duration</th>
+            <th>Submitted</th> <th>Status</th> <th>Decision</th>
+          </tr>
+          </thead>
+          <tbody>
+            @for (request of list; track request.reference) {
+              <tr>
+                <td class="text-nowrap">{{request.reference}}</td>
+                <td class="text-end">{{request.amount | number:'1.2-2'}}</td>
+                <td class="text-end text-nowrap">{{request.durationMonths}} months</td>
+                <td>
+                  {{request.createdAt | date:'d MMM y, HH:mm'}}
+                  <div class="small text-secondary">{{request.channel === 'TELEGRAM' ? 'Telegram' : 'Web'}}</div>
+                </td>
+                <td><app-credit-status [status]="request.status"/></td>
+                <td>
+                  @if (request.decidedAt) {
+                    {{request.decisionReason}}
+                    <div class="small text-secondary">{{request.decidedAt | date:'d MMM y, HH:mm'}}</div>
+                  } @else {
+                    <span class="text-secondary">Not decided yet</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p class="text-secondary">You have no credit request yet.</p>
+    }
+  } @else {
+    <div class="spinner-border text-primary" role="status">
+      <span class="visually-hidden">Loading...</span>
+    </div>
+  }
+</div>

@@ -1,8 +1,19 @@
 import { Routes } from '@angular/router';
 import {Accounts} from './accounts/accounts';
 import {BotUi} from './bot-ui/bot-ui';
+import {Home} from './home/home';
+import {requireRole} from './auth/role.guard';
+import {MyCredits} from './credits/my-credits/my-credits';
+import {NewCredit} from './credits/new-credit/new-credit';
+import {CreditRequests} from './credits/credit-requests/credit-requests';
+import {Dashboard} from './credits/dashboard/dashboard';
 
 export const routes: Routes = [
-  {path: "accounts" , component : Accounts},
-  {path: "bot-ui" , component : BotUi}
+  {path: "" , component : Home, pathMatch : "full"},
+  {path: "my-credits" , component : MyCredits, canActivate : [requireRole('CLIENT')]},
+  {path: "my-credits/new" , component : NewCredit, canActivate : [requireRole('CLIENT')]},
+  {path: "credit-requests" , component : CreditRequests, canActivate : [requireRole('CONSEILLER')]},
+  {path: "dashboard" , component : Dashboard, canActivate : [requireRole('CONSEILLER')]},
+  {path: "accounts" , component : Accounts, canActivate : [requireRole('CONSEILLER')]},
+  {path: "bot-ui" , component : BotUi, canActivate : [requireRole('CONSEILLER')]}
 ];

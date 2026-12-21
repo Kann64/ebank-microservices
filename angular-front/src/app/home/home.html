@@ -1,0 +1,20 @@
+<div class="container py-5">
+  @if (auth.authenticated()) {
+    <h1 class="h3">Welcome, {{auth.username()}}</h1>
+    @if (auth.isAdviser()) {
+      <p class="text-secondary">You are logged in as an adviser.</p>
+      <a routerLink="/credit-requests" class="btn btn-primary me-2">Review credit requests</a>
+      <a routerLink="/dashboard" class="btn btn-outline-primary">Open the dashboard</a>
+    } @else if (auth.isClient()) {
+      <p class="text-secondary">You are logged in as a client.</p>
+      <a routerLink="/my-credits/new" class="btn btn-primary me-2">Request a credit</a>
+      <a routerLink="/my-credits" class="btn btn-outline-primary">See my requests</a>
+    } @else {
+      <p class="text-secondary">Your account has no role yet. Ask an administrator to give you one.</p>
+    }
+  } @else {
+    <h1 class="h3">Welcome to E-Bank</h1>
+    <p class="text-secondary">Log in to reach your space.</p>
+    <button (click)="auth.login()" class="btn btn-primary">Log in</button>
+  }
+</div>
