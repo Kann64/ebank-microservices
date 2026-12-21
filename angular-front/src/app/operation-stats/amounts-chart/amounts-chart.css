@@ -1,0 +1,37 @@
+/* The two colors stay distinguishable with the common forms of color blindness. */
+.credit { background: #257de0; }
+.debit { background: #f47230; }
+
+.legend { display: flex; gap: 1rem; }
+.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+
+.plot { position: relative; height: 220px; margin: 1.25rem 0 2.5rem 3.5rem; }
+
+.grid-line { position: absolute; left: 0; right: 0; border-top: 1px solid #e7e7e7; }
+.grid-line.baseline { border-color: #c2c2c2; }
+.tick {
+  position: absolute; right: 100%; transform: translateY(-50%); padding-right: .5rem;
+  color: #666; font-size: .8rem; font-variant-numeric: tabular-nums;
+}
+
+.bands { position: absolute; inset: 0; display: flex; }
+.band { position: relative; flex: 1; display: flex; align-items: flex-end; justify-content: center; gap: 2px; }
+.band.hovered { background: rgba(0, 0, 0, .05); }
+.bar { width: 36%; max-width: 24px; border-radius: 4px 4px 0 0; transition: height .3s; }
+/* A small amount next to a big one is still visible */
+.bar.some { min-height: 2px; }
+.step-label {
+  position: absolute; top: 100%; left: 50%; transform: translateX(-50%); padding-top: .4rem;
+  color: #666; font-size: .8rem; white-space: nowrap;
+}
+
+.chart-tooltip {
+  position: absolute; top: -.5rem; transform: translateX(-50%); padding: .5rem .75rem;
+  font-size: .875rem; white-space: nowrap; pointer-events: none;
+}
+.value { float: right; padding-left: 1rem; font-variant-numeric: tabular-nums; }
+td { font-variant-numeric: tabular-nums; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bar { transition: none; }
+}

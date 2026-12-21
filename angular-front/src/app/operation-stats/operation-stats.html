@@ -1,0 +1,90 @@
+<div class="container py-4">
+  <h1 class="h3 mb-4">Account operations</h1>
+
+  <div class="d-flex flex-wrap align-items-end gap-3 mb-4">
+    <div>
+      <label for="period" class="form-label">Period</label>
+      <select id="period" class="form-select" [ngModel]="filter().period" (ngModelChange)="setPeriod($event)">
+        <option value="LAST_24_HOURS">Last 24 hours</option>
+        <option value="LAST_7_DAYS">Last 7 days</option>
+        <option value="LAST_30_DAYS">Last 30 days</option>
+      </select>
+    </div>
+    <div>
+      <label for="account" class="form-label">Account</label>
+      <select id="account" class="form-select" [ngModel]="filter().accountId" (ngModelChange)="setAccount($event)">
+        <option value="">All accounts</option>
+        @for (id of accountIds(); track id) {
+          <option [value]="id">{{id}}</option>
+        }
+      </select>
+    </div>
+  </div>
+
+  @if (error()) {
+    <div class="alert alert-warning" role="alert">
+      {{error()}}
+      @if (updatedAt(); as time) { These figures are from {{time | date:'HH:mm:ss'}}. }
+    </div>
+  }
+
+  @if (result(); as r) {
+    <div class="row row-cols-1 row-cols-sm-3 g-3 mb-4">
+      <div class="col">
+        <div class="card h-100"><div class="card-body">
+          <div class="text-secondary">Operations</div>
+          <div class="fs-2 fw-semibold">{{r.stats.total.operations | number}}</div>
+        </div></div>
+      </div>
+      <div class="col">
+        <div class="card h-100"><div class="card-body">
+          <div class="text-secondary">Total credits</div>
+          <div class="fs-2 fw-semibold">{{r.stats.total.credits | number:'1.2-2'}}</div>
+        </div></div>
+      </div>
+      <div class="col">
+        <div class="card h-100"><div class="card-body">
+          <div class="text-secondary">Total debits</div>
+          <div class="fs-2 fw-semibold">{{r.stats.total.debits | number:'1.2-2'}}</div>
+        </div></div>
+      </div>
+    </div>
+
+    <h2 class="h5">Amounts per {{r.period === 'LAST_24_HOURS' ? 'hour' : 'day'}}</h2>
+    <app-amounts-chart class="d-block mb-4" [steps]="r.stats.steps" [hourly]="r.period === 'LAST_24_HOURS'"/>
+
+    <h2 class="h5">By account</h2>
+    @if (r.stats.accounts.length) {
+      <div class="table-responsive">
+        <table class="table align-middle" style="font-variant-numeric: tabular-nums">
+          <thead>
+          <tr>
+            <th>Account</th> <th class="text-end">Operations</th>
+            <th class="text-end">Credits</th> <th class="text-end">Debits</th>
+          </tr>
+          </thead>
+          <tbody>
+            @for (account of r.stats.accounts; track account.accountId) {
+              <tr [class.table-active]="account.accountId === filter().accountId">
+                <td><a [routerLink]="['/accounts', account.accountId]">{{account.accountId}}</a></td>
+                <td class="text-end">{{account.stats.operations | number}}</td>
+                <td class="text-end">{{account.stats.credits | number:'1.2-2'}}</td>
+                <td class="text-end">{{account.stats.debits | number:'1.2-2'}}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p class="text-secondary">No operation in this period.</p>
+    }
+
+    @if (!error()) {
+      <p class="small text-secondary">Updates by itself. Last update: {{updatedAt() | date:'HH:mm:ss'}}</p>
+    }
+  } @else if (!error()) {
+    <div class="spinner-border text-primary" role="status">
+      <span class="visually-hidden">Loading...</span>
+    </div>
+  }
+</div>

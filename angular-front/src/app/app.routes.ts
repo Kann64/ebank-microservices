@@ -8,6 +8,7 @@ import {MyCredits} from './credits/my-credits/my-credits';
 import {NewCredit} from './credits/new-credit/new-credit';
 import {CreditRequests} from './credits/credit-requests/credit-requests';
 import {Dashboard} from './credits/dashboard/dashboard';
+import {OperationStatsPage} from './operation-stats/operation-stats';
 import {TelegramLink} from './telegram-link/telegram-link';
 
 export const routes: Routes = [
@@ -17,6 +18,7 @@ export const routes: Routes = [
   {path: "telegram" , component : TelegramLink, canActivate : [requireRole('CLIENT')]},
   {path: "credit-requests" , component : CreditRequests, canActivate : [requireRole('CONSEILLER')]},
   {path: "dashboard" , component : Dashboard, canActivate : [requireRole('CONSEILLER')]},
+  {path: "operation-stats" , component : OperationStatsPage, canActivate : [requireRole('CONSEILLER')]},
   {path: "accounts" , component : Accounts, canActivate : [requireRole('CONSEILLER')]},
   {path: "accounts/:id" , component : AccountDetail, canActivate : [requireRole('CONSEILLER')]},
   {path: "bot-ui" , component : BotUi, canActivate : [requireRole('CONSEILLER')]}

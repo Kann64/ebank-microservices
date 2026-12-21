@@ -1,0 +1,56 @@
+<div class="legend">
+  <span><span class="swatch credit"></span> Credits</span>
+  <span><span class="swatch debit"></span> Debits</span>
+</div>
+
+<div class="plot" role="img" aria-label="Credits and debits over the period. The same values are in the table below."
+     (mouseleave)="hovered.set(null)">
+  @for (tick of ticks(); track $index) {
+    <div class="grid-line" [class.baseline]="$first" [style.bottom.%]="$index * 25">
+      <span class="tick">{{tick.label}}</span>
+    </div>
+  }
+  <div class="bands">
+    @for (step of steps(); track step.start) {
+      <div class="band" [class.hovered]="hovered() === $index" (mouseenter)="hovered.set($index)" (click)="hovered.set($index)">
+        <div class="bar credit" [class.some]="step.stats.credits > 0" [style.height.%]="percent(step.stats.credits)"></div>
+        <div class="bar debit" [class.some]="step.stats.debits > 0" [style.height.%]="percent(step.stats.debits)"></div>
+        @if (($count - 1 - $index) % labelEvery() === 0) {
+          <span class="step-label">{{step.start | date:dateFormat()}}</span>
+        }
+      </div>
+    }
+  </div>
+  @if (tooltip(); as t) {
+    <div class="chart-tooltip card shadow-sm" [style.left.%]="t.left">
+      <div class="fw-semibold">{{t.step.start | date:longDateFormat()}}</div>
+      <div><span class="swatch credit"></span> Credits <span class="value">{{t.step.stats.credits | number:'1.2-2'}}</span></div>
+      <div><span class="swatch debit"></span> Debits <span class="value">{{t.step.stats.debits | number:'1.2-2'}}</span></div>
+      <div class="text-secondary">{{t.step.stats.operations}} {{t.step.stats.operations === 1 ? 'operation' : 'operations'}}</div>
+    </div>
+  }
+</div>
+
+<details>
+  <summary>Show as a table</summary>
+  <div class="table-responsive">
+    <table class="table table-sm mt-2">
+      <thead>
+      <tr>
+        <th>{{hourly() ? 'Hour' : 'Day'}}</th> <th class="text-end">Operations</th>
+        <th class="text-end">Credits</th> <th class="text-end">Debits</th>
+      </tr>
+      </thead>
+      <tbody>
+        @for (step of steps(); track step.start) {
+          <tr>
+            <td>{{step.start | date:longDateFormat()}}</td>
+            <td class="text-end">{{step.stats.operations}}</td>
+            <td class="text-end">{{step.stats.credits | number:'1.2-2'}}</td>
+            <td class="text-end">{{step.stats.debits | number:'1.2-2'}}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</details>
