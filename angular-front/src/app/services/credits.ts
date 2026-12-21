@@ -2,6 +2,7 @@ import {inject, Injectable} from '@angular/core';
 import {HttpClient, HttpErrorResponse} from '@angular/common/http';
 import {Observable} from 'rxjs';
 import {CreditApplication, CreditRequest, CreditStats, CreditStatus, Decision} from '../model/credit.model';
+import {apiErrorMessage} from './api-error';
 
 @Injectable({
   providedIn: 'root',
@@ -34,13 +35,6 @@ export class CreditsService {
   }
 }
 
-/** credit-service explains its refusals in "detail"; the other failures get a readable message. */
 export function creditErrorMessage(err: HttpErrorResponse): string {
-  if (err.status === 401) {
-    return 'Your session has expired. Please log in again.';
-  }
-  if (err.status === 0 || err.status >= 500) {
-    return 'The credit service is unavailable. Please try again in a moment.';
-  }
-  return err.error?.detail ?? 'Something went wrong. Please try again.';
+  return apiErrorMessage(err, 'credit service');
 }

@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
@@ -16,7 +17,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = "eureka.client.enabled=false")
+@SpringBootTest
+@ActiveProfiles("test")
 @AutoConfigureMockMvc
 class SecurityTests {
 
@@ -29,6 +31,9 @@ class SecurityTests {
         mvc.perform(get("/accounts").with(role("CLIENT"))).andExpect(status().isForbidden());
         mvc.perform(get("/accounts").with(role("CONSEILLER"))).andExpect(status().isOk());
         mvc.perform(get("/accounts").with(role("SERVICE"))).andExpect(status().isOk());
+        mvc.perform(post("/accounts/1/operations")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/accounts/1/operations").with(role("CLIENT"))).andExpect(status().isForbidden());
+        mvc.perform(get("/accounts/1/operations").with(role("CLIENT"))).andExpect(status().isForbidden());
     }
 
     @Test

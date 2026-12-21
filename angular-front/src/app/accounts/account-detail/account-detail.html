@@ -1,0 +1,82 @@
+<div class="container py-4">
+  <p><a routerLink="/accounts">All accounts</a></p>
+
+  @if (loadError()) {
+    <div class="alert alert-danger" role="alert">{{loadError()}}</div>
+  }
+
+  @if (account(); as a) {
+    <h1 class="h3 mb-1">{{a.type === 'SAVING_ACCOUNT' ? 'Saving account' : 'Current account'}}</h1>
+    <p class="text-secondary text-break">{{a.id}}@if (a.customer) { · {{a.customer.name}} }</p>
+    <p class="mb-4">Balance <strong class="h4 ms-2">{{a.balance | number:'1.2-2'}}</strong></p>
+
+    <div class="row g-4">
+      <div class="col-lg-4">
+        <h2 class="h5">New operation</h2>
+        <form [formGroup]="form" (ngSubmit)="record()" novalidate>
+          <div class="mb-3">
+            <label for="type" class="form-label">Type</label>
+            <select id="type" formControlName="type" class="form-select">
+              <option value="CREDIT">Credit (money in)</option>
+              <option value="DEBIT">Debit (money out)</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label for="amount" class="form-label">Amount</label>
+            <input id="amount" type="number" step="0.01" formControlName="amount" class="form-control"
+                   [class.is-invalid]="showAmountError()" aria-describedby="amount-help">
+            <div id="amount-help" [class]="showAmountError() ? 'invalid-feedback' : 'form-text'">
+              Between 0.01 and 1,000,000, with at most 2 decimals.
+            </div>
+          </div>
+          <div class="mb-3">
+            <label for="description" class="form-label">Description (optional)</label>
+            <input id="description" type="text" maxlength="100" formControlName="description" class="form-control">
+          </div>
+          @if (sendError()) {
+            <div class="alert alert-danger" role="alert">{{sendError()}}</div>
+          }
+          @if (recorded(); as operation) {
+            <div class="alert alert-success" role="status">
+              {{operation.type === 'DEBIT' ? 'Debit' : 'Credit'}} of {{operation.amount | number:'1.2-2'}} recorded.
+            </div>
+          }
+          <button type="submit" [disabled]="sending()" class="btn btn-primary">
+            {{sending() ? 'Recording…' : 'Record operation'}}
+          </button>
+        </form>
+      </div>
+
+      <div class="col-lg-8">
+        <h2 class="h5">Operations</h2>
+        @if (operations().length) {
+          <div class="table-responsive">
+            <table class="table align-middle">
+              <thead>
+              <tr><th>Date</th> <th>Type</th> <th>Description</th> <th class="text-end">Amount</th></tr>
+              </thead>
+              <tbody>
+                @for (operation of operations(); track operation.id) {
+                  <tr>
+                    <td class="text-nowrap">{{operation.date | date:'d MMM y, HH:mm'}}</td>
+                    <td>{{operation.type === 'DEBIT' ? 'Debit' : 'Credit'}}</td>
+                    <td class="text-break">{{operation.description}}</td>
+                    <td class="text-end text-nowrap">
+                      {{operation.type === 'DEBIT' ? '−' : '+'}}{{operation.amount | number:'1.2-2'}}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="text-secondary">No operation on this account yet.</p>
+        }
+      </div>
+    </div>
+  } @else if (!loadError()) {
+    <div class="spinner-border text-primary" role="status">
+      <span class="visually-hidden">Loading...</span>
+    </div>
+  }
+</div>

@@ -4,6 +4,20 @@ export interface Account {
   createdAt?: Date;
   type?: String;
   customerId?: number;
+  customer?: {name: string} | null;
+}
+export type OperationType = 'DEBIT' | 'CREDIT';
+export interface NewOperation {
+  type: OperationType;
+  amount: number;
+  description: string;
+}
+export interface AccountOperation {
+  id: number;
+  type: OperationType;
+  amount: number;
+  description: string | null;
+  date: string;
 }
 export enum RequestStatus {
   SUCCESS,

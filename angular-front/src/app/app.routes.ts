@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import {Accounts} from './accounts/accounts';
+import {AccountDetail} from './accounts/account-detail/account-detail';
 import {BotUi} from './bot-ui/bot-ui';
 import {Home} from './home/home';
 import {requireRole} from './auth/role.guard';
@@ -17,5 +18,6 @@ export const routes: Routes = [
   {path: "credit-requests" , component : CreditRequests, canActivate : [requireRole('CONSEILLER')]},
   {path: "dashboard" , component : Dashboard, canActivate : [requireRole('CONSEILLER')]},
   {path: "accounts" , component : Accounts, canActivate : [requireRole('CONSEILLER')]},
+  {path: "accounts/:id" , component : AccountDetail, canActivate : [requireRole('CONSEILLER')]},
   {path: "bot-ui" , component : BotUi, canActivate : [requireRole('CONSEILLER')]}
 ];

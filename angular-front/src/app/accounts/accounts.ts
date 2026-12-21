@@ -1,6 +1,7 @@
 import { Component , inject } from '@angular/core';
 import {HttpClient} from '@angular/common/http';
-import {AsyncPipe} from '@angular/common';
+import {AsyncPipe, DecimalPipe} from '@angular/common';
+import {RouterLink} from '@angular/router';
 import {Account, AccountListState, RequestStatus} from '../model/account.model';
 import {catchError, map, Observable, of} from 'rxjs';
 import {LoadingService} from '../services/loading';
@@ -9,7 +10,9 @@ import {LoadingService} from '../services/loading';
 @Component({
   selector: 'app-accounts',
   imports: [
-    AsyncPipe
+    AsyncPipe,
+    DecimalPipe,
+    RouterLink
   ],
   templateUrl: './accounts.html',
   styleUrl: './accounts.css',

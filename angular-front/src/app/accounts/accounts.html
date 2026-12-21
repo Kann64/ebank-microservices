@@ -19,8 +19,8 @@
         <tbody>
           @for(acc of state.accounts; track acc) {
             <tr>
-              <td> {{acc.id}}</td>
-              <td> {{acc.balance}}</td>
+              <td> <a [routerLink]="['/accounts', acc.id]">{{acc.id}}</a></td>
+              <td> {{acc.balance | number:'1.2-2'}}</td>
               <td> {{acc.createdAt}}</td>
               <td> {{acc.type}}</td>
               <td> {{acc.customerId}}</td>
