@@ -27,7 +27,7 @@ flowchart TB
     telegram["Telegram"]
     gateway["gateway-service :9999"]
     bot["ebank-bot :8058"]
-    llm["OpenAI model"]
+    llm["Language model<br/>(OpenAI or Ollama)"]
     credit["credit-service :8059"]
     db[("Credit database")]
 
@@ -139,7 +139,8 @@ You need:
 - JDK 21 or later (tested with 23)
 - Node.js 24, 22.12 or later, or 20.19 or later
 - Docker
-- an [OpenAI API key](https://platform.openai.com/api-keys), for `ebank-bot`
+- for `ebank-bot`, a language model: an [OpenAI API key](https://platform.openai.com/api-keys) with
+  credit, or [Ollama](https://ollama.com) on your computer, which is free
 - a Telegram bot token: write to [@BotFather](https://t.me/BotFather) in Telegram, send `/newbot`
   and copy the token
 
@@ -175,6 +176,31 @@ cd ebank-bot
 Without `TELEGRAM_BOT_TOKEN`, everything else works and the Telegram bot stays off. Without
 `OPENAI_API_KEY`, `ebank-bot` does not start, but the other services do.
 
+**Free alternative: Ollama.** Instead of OpenAI, the bot can use a model that runs on your
+computer. It needs a model that can call tools: `gemma4:12b` has been tested and answers in a
+few seconds with a recent graphics card. Install [Ollama](https://ollama.com), then download the
+model once:
+
+```powershell
+ollama pull gemma4:12b
+```
+
+Start the bot with these variables in place of the OpenAI key. Ollama ignores the key, but the bot
+needs one that is not empty.
+
+```powershell
+$env:OPENAI_API_KEY = 'ollama'
+$env:SPRING_AI_OPENAI_BASE_URL = 'http://localhost:11434/v1'
+$env:SPRING_AI_OPENAI_CHAT_MODEL = 'gemma4:12b'
+$env:TELEGRAM_BOT_TOKEN = 'your token'
+cd ebank-bot
+.\mvnw.cmd spring-boot:run
+```
+
+In IntelliJ, put the same variables in the bot's run configuration. Ollama must be running while
+you use the bot: if the bot answers "I could not process your message", check that first. The
+first answer can take about 10 seconds, while the model loads.
+
 **4. The web application**, in a new window:
 
 ```powershell
@@ -205,7 +231,8 @@ All are environment variables, and optional except the first.
 
 | Variable | Used by | Purpose |
 |---|---|---|
-| `OPENAI_API_KEY` | `ebank-bot` | Language model |
+| `OPENAI_API_KEY` | `ebank-bot` | Language model; `ollama` with Ollama |
+| `SPRING_AI_OPENAI_BASE_URL`, `SPRING_AI_OPENAI_CHAT_MODEL` | `ebank-bot` | Another model with the same API as OpenAI, such as Ollama; `gpt-4o` by default |
 | `TELEGRAM_BOT_TOKEN` | `ebank-bot` | Turns the Telegram bot on |
 | `DISCORD_TOKEN`, `DISCORD_ALLOWED_USER_IDS` | `ebank-bot` | Adviser assistant on Discord, for these user ids only |
 | `SLACK_APP_TOKEN`, `SLACK_BOT_TOKEN`, `SLACK_ALLOWED_USER_IDS` | `ebank-bot` | Same on Slack |
