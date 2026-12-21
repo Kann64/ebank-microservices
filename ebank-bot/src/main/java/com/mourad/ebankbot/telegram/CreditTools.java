@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
@@ -39,6 +40,14 @@ class CreditTools {
     record SubmitResult(String reference, String error) {
     }
 
+    record CreditRequest(String reference, BigDecimal amount, int durationMonths, String channel, String status,
+                         Instant createdAt, Instant decidedAt, String decisionReason) {
+    }
+
+    /** total also counts the requests that are too old to be in latest. */
+    record RequestsResult(int total, List<CreditRequest> latest, String error) {
+    }
+
     /** Name of the linked client, or null. */
     String findCustomer(long telegramUserId) {
         return call("findTelegramCustomer", Map.of("telegramUserId", telegramUserId), LinkResult.class).customerName();
@@ -60,6 +69,10 @@ class CreditTools {
                 "amount", draft.amount(),
                 "durationMonths", draft.durationMonths(),
                 "confirmationId", draft.id()), SubmitResult.class);
+    }
+
+    RequestsResult findRequests(long telegramUserId) {
+        return call("findTelegramCreditRequests", Map.of("telegramUserId", telegramUserId), RequestsResult.class);
     }
 
     private <T> T call(String tool, Map<String, Object> arguments, Class<T> type) {

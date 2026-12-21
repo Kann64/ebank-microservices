@@ -11,7 +11,7 @@
         <i class="bi bi-check-circle text-success" aria-hidden="true"></i>
         Your Telegram account has been linked since {{s.linkedAt | date:'d MMM y, HH:mm'}}.
       </p>
-      <p class="text-secondary">You can request a credit by writing to the bot. Your requests also appear in this space.</p>
+      <p class="text-secondary">You can request a credit and follow your requests by writing to the bot. All your requests also appear in this space.</p>
       <button (click)="unlink()" [disabled]="busy()" class="btn btn-outline-danger">Unlink Telegram</button>
 
     } @else if (code(); as c) {

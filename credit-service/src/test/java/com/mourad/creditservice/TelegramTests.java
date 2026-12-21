@@ -1,8 +1,10 @@
 package com.mourad.creditservice;
 
 import com.jayway.jsonpath.JsonPath;
+import com.mourad.creditservice.dto.CreditRequestView;
 import com.mourad.creditservice.entity.Channel;
 import com.mourad.creditservice.entity.CreditRequest;
+import com.mourad.creditservice.entity.CreditStatus;
 import com.mourad.creditservice.entity.TelegramLinkCode;
 import com.mourad.creditservice.mcp.TelegramMcpTools;
 import com.mourad.creditservice.repository.CreditRequestRepository;
@@ -14,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
@@ -131,6 +134,42 @@ class TelegramTests {
         assertThat(tools.submitCreditRequest(1L, AMOUNT, 48, "c1").reference()).isEqualTo(first);
         assertThat(tools.submitCreditRequest(1L, AMOUNT, 48, "c2").reference()).isNotEqualTo(first);
         assertThat(requests.findAll()).extracting(CreditRequest::getReference).hasSize(2);
+    }
+
+    @Test
+    void clientFollowsOnlyTheirOwnRequestsFromBothChannels() throws Exception {
+        tools.linkTelegramAccount(1L, createCode(IMANE));
+        tools.linkTelegramAccount(2L, createCode(YASSINE));
+        String telegram = tools.submitCreditRequest(1L, AMOUNT, 48, "c1").reference();
+        mvc.perform(post("/credits").with(IMANE).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"amount\": 2000, \"durationMonths\": 12}")).andExpect(status().isCreated());
+        mvc.perform(post("/credits/{ref}/decision", telegram).with(user("adviser-id", "adviser", "CONSEILLER"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"decision\": \"REFUSED\", \"reason\": \"Income too low\"}")).andExpect(status().isOk());
+
+        TelegramMcpTools.RequestsResult found = tools.findTelegramCreditRequests(1L);
+        assertThat(found.total()).isEqualTo(2);
+        assertThat(found.latest()).extracting(CreditRequestView::channel)
+                .containsExactly(Channel.ANGULAR, Channel.TELEGRAM);
+        assertThat(found.latest().get(1).status()).isEqualTo(CreditStatus.REFUSED);
+        assertThat(found.latest().get(1).decisionReason()).isEqualTo("Income too low");
+
+        assertThat(tools.findTelegramCreditRequests(2L).latest()).isEmpty();
+        assertThat(tools.findTelegramCreditRequests(3L).error()).contains("not linked");
+        mvc.perform(delete("/telegram-link").with(IMANE)).andExpect(status().isNoContent());
+        assertThat(tools.findTelegramCreditRequests(1L).latest()).isEmpty();
+    }
+
+    @Test
+    void onlyTheLatestRequestsAreListed() throws Exception {
+        tools.linkTelegramAccount(1L, createCode(IMANE));
+        for (int i = 1; i <= 7; i++) {
+            tools.submitCreditRequest(1L, AMOUNT, 6 + i, "c" + i);
+        }
+
+        TelegramMcpTools.RequestsResult found = tools.findTelegramCreditRequests(1L);
+        assertThat(found.total()).isEqualTo(7);
+        assertThat(found.latest()).extracting(CreditRequestView::durationMonths).containsExactly(13, 12, 11, 10, 9);
     }
 
     @Test

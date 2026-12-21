@@ -9,10 +9,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
-import java.text.DecimalFormat;
-import java.text.DecimalFormatSymbols;
-import java.util.Locale;
-
 /** Decides what to do with each Telegram update. Who the client is always comes from the update. */
 @Component
 @TelegramEnabled
@@ -25,7 +21,8 @@ class TelegramBot {
     static final String WELCOME = """
             Hello %s! I can help you request a credit. Tell me the amount and the duration, \
             for example: 50000 over 4 years.
-            Nothing is submitted until you press Confirm. Send /cancel to give up.""";
+            Nothing is submitted until you press Confirm. Send /cancel to give up.
+            To follow your requests, ask me or send /status.""";
     static final String UNAVAILABLE =
             "The credit service is unavailable at the moment. Please try again in a few minutes.";
 
@@ -77,6 +74,8 @@ class TelegramBot {
         }
         if (customer == null) {
             telegram.sendMessage(chatId, NOT_LINKED);
+        } else if (text.equals("/status")) {
+            sendRequests(userId, chatId);
         } else if (text.startsWith("/")) {
             telegram.sendMessage(chatId, WELCOME.formatted(customer));
         } else {
@@ -84,9 +83,25 @@ class TelegramBot {
         }
     }
 
+    private void sendRequests(long userId, long chatId) {
+        String requests;
+        try {
+            requests = CreditTexts.requests(creditTools.findRequests(userId));
+        } catch (RuntimeException e) {
+            log.error("Could not list the requests of Telegram user {}", userId, e);
+            requests = UNAVAILABLE;
+        }
+        telegram.sendMessage(chatId, requests);
+    }
+
     private void link(long userId, long chatId, String code) {
         try {
             CreditTools.LinkResult result = creditTools.link(userId, code);
+            if (result.error() == null) {
+                // The account may have been linked to another client before
+                drafts.discard(userId);
+                assistant.forget(userId);
+            }
             telegram.sendMessage(chatId, result.error() != null
                     ? result.error()
                     : "Your Telegram account is now linked. " + WELCOME.formatted(result.customerName()));
@@ -151,14 +166,12 @@ class TelegramBot {
         telegram.sendMessage(userId, result.error() != null
                 ? "Your request was not submitted. " + result.error()
                 : "Your credit request has been submitted.\nReference: " + result.reference()
-                + "\nAn adviser will review it. You can follow it in your E-Bank space.");
+                + "\nAn adviser will review it. Send /status to follow it, or see your E-Bank space.");
     }
 
     private void sendSummary(long chatId, Draft draft, String introduction) {
-        String amount = new DecimalFormat("#,##0.00", DecimalFormatSymbols.getInstance(Locale.ENGLISH))
-                .format(draft.amount());
         telegram.sendMessage(chatId, "%s%n%nAmount: %s%nDuration: %d months".formatted(
-                        introduction, amount, draft.durationMonths()),
+                        introduction, CreditTexts.amount(draft.amount()), draft.durationMonths()),
                 new Button("Confirm", "confirm:" + draft.id()),
                 new Button("Cancel", "cancel:" + draft.id()));
     }

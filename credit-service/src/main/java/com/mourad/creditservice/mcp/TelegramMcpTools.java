@@ -1,6 +1,7 @@
 package com.mourad.creditservice.mcp;
 
 import com.mourad.creditservice.dto.CreditApplication;
+import com.mourad.creditservice.dto.CreditRequestView;
 import com.mourad.creditservice.entity.Channel;
 import com.mourad.creditservice.entity.TelegramLink;
 import com.mourad.creditservice.exception.ApiExceptionHandler;
@@ -13,6 +14,7 @@ import org.springframework.ai.mcp.annotation.McpToolParam;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -24,6 +26,10 @@ import java.util.Optional;
  */
 @Component
 public class TelegramMcpTools {
+    private static final String NOT_LINKED = "This Telegram account is not linked to an E-Bank client.";
+    /** What fits in one Telegram message; the E-Bank space shows the others. */
+    private static final int LATEST = 5;
+
     private final CreditService creditService;
     private final TelegramLinkService telegramLinks;
 
@@ -40,6 +46,10 @@ public class TelegramMcpTools {
     }
 
     public record SubmitResult(String reference, String error) {
+    }
+
+    /** total also counts the requests that are too old to be in latest. */
+    public record RequestsResult(int total, List<CreditRequestView> latest, String error) {
     }
 
     @McpTool(description = "Find the E-Bank client linked to a Telegram account")
@@ -81,7 +91,7 @@ public class TelegramMcpTools {
             String confirmationId) {
         Optional<TelegramLink> link = telegramLinks.findByTelegramUser(telegramUserId);
         if (link.isEmpty()) {
-            return new SubmitResult(null, "This Telegram account is not linked to an E-Bank client.");
+            return new SubmitResult(null, NOT_LINKED);
         }
         try {
             return new SubmitResult(creditService.submitOnce(confirmationId, link.get().getCustomerId(),
@@ -90,5 +100,14 @@ public class TelegramMcpTools {
         } catch (ConstraintViolationException e) {
             return new SubmitResult(null, ApiExceptionHandler.describe(e));
         }
+    }
+
+    @McpTool(description = "List the latest credit requests of a client, from Angular and Telegram, with their status")
+    public RequestsResult findTelegramCreditRequests(
+            @McpToolParam(description = "Telegram user id, from the Telegram update") Long telegramUserId) {
+        return telegramLinks.findByTelegramUser(telegramUserId)
+                .map(link -> creditService.findByCustomer(link.getCustomerId()))
+                .map(requests -> new RequestsResult(requests.size(), requests.stream().limit(LATEST).toList(), null))
+                .orElseGet(() -> new RequestsResult(0, List.of(), NOT_LINKED));
     }
 }

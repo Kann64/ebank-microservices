@@ -64,6 +64,22 @@ class CreditToolsTests {
         verify(credit, times(1)).callTool(any());
     }
 
+    @Test
+    void readsTheRequestsOfCreditService() {
+        when(credit.callTool(any())).thenReturn(result("""
+                {"total": 1, "latest": [{"reference": "CR-1", "customerName": "imane", "amount": 50000.00,
+                 "durationMonths": 48, "channel": "ANGULAR", "status": "ACCEPTED", "createdAt": "2026-12-21T10:00:00Z",
+                 "decidedAt": "2026-12-22T10:00:00Z", "decisionReason": "Good file"}], "error": null}""", false));
+
+        CreditTools.RequestsResult found = tools.findRequests(1);
+
+        verify(credit).callTool(new CallToolRequest("findTelegramCreditRequests", Map.of("telegramUserId", 1L)));
+        assertThat(found.latest()).singleElement().satisfies(request -> {
+            assertThat(request.status()).isEqualTo("ACCEPTED");
+            assertThat(request.decidedAt()).isEqualTo("2026-12-22T10:00:00Z");
+        });
+    }
+
     private static CallToolResult result(String text, boolean error) {
         return CallToolResult.builder().addTextContent(text).isError(error).build();
     }

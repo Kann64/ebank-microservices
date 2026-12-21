@@ -1,7 +1,9 @@
 package com.mourad.ebankbot.telegram;
 
 import com.mourad.ebankbot.telegram.CreditDrafts.Draft;
+import com.mourad.ebankbot.telegram.CreditTools.CreditRequest;
 import com.mourad.ebankbot.telegram.CreditTools.LinkResult;
+import com.mourad.ebankbot.telegram.CreditTools.RequestsResult;
 import com.mourad.ebankbot.telegram.CreditTools.SubmitResult;
 import com.mourad.ebankbot.telegram.TelegramApi.Button;
 import com.mourad.ebankbot.telegram.TelegramApi.CallbackQuery;
@@ -15,6 +17,8 @@ import org.mockito.ArgumentCaptor;
 
 import java.math.BigDecimal;
 import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -67,6 +71,58 @@ class TelegramBotTests {
         write(99, "/start abc");
 
         verify(telegram).sendMessage(eq(99L), contains("now linked"));
+    }
+
+    @Test
+    void newLinkForgetsThePreviousClient() {
+        Draft draft = prepareDraft(IMANE);
+        when(creditTools.link(IMANE, "abc")).thenReturn(new LinkResult("yassine", null));
+
+        write(IMANE, "/start abc");
+        press(IMANE, "confirm:" + draft.id());
+
+        verify(assistant).forget(IMANE);
+        verify(creditTools, never()).submit(any());
+    }
+
+    @Test
+    void statusListsTheRequestsWithoutTheAssistant() {
+        Instant day = Instant.parse("2026-12-21T12:00:00Z");
+        when(creditTools.findRequests(IMANE)).thenReturn(new RequestsResult(3, List.of(
+                new CreditRequest("CR-1", new BigDecimal("50000"), 48, "TELEGRAM", "PENDING", day, null, null),
+                new CreditRequest("CR-2", new BigDecimal("2000.5"), 12, "ANGULAR", "REFUSED", day, day, "Income too low")),
+                null));
+
+        write(IMANE, "/status");
+
+        verify(telegram).sendMessage(IMANE, """
+                Your 2 latest credit requests, out of 3. The others are in your E-Bank space.
+
+                CR-1
+                50,000.00 over 48 months, submitted on 21 Dec 2026 (Telegram)
+                Status: pending
+
+                CR-2
+                2,000.50 over 12 months, submitted on 21 Dec 2026 (web)
+                Status: refused on 21 Dec 2026
+                Reason: Income too low""");
+        verifyNoInteractions(assistant);
+    }
+
+    @Test
+    void statusWithoutRequestsOrDuringAnOutage() {
+        when(creditTools.findRequests(IMANE))
+                .thenReturn(new RequestsResult(0, List.of(), null))
+                .thenThrow(new IllegalStateException("down"));
+
+        write(IMANE, "/status");
+        write(IMANE, "/status");
+        write(99, "/status");
+
+        verify(telegram).sendMessage(IMANE, "You have no credit request yet.");
+        verify(telegram).sendMessage(IMANE, TelegramBot.UNAVAILABLE);
+        verify(telegram).sendMessage(99, TelegramBot.NOT_LINKED);
+        verify(creditTools, never()).findRequests(99);
     }
 
     @Test
